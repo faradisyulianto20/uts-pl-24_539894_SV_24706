@@ -1,0 +1,228 @@
+openapi: 3.0.3
+info:
+  title: Daftar Bacaan (Bookmark) API
+  version: 1.0.0
+  description: |
+    Kontrak endpoint fitur Daftar Bacaan. Setiap user terautentikasi boleh
+    menyimpan maksimal 5 postingan. Aturan lengkap ada di PRD.md (AC-1 s.d. AC-6).
+    Selalu kirim header `Accept: application/json` agar kesalahan validasi
+    dikembalikan sebagai JSON 422, bukan redirect.
+servers:
+  - url: http://localhost:8080/api
+    description: Lewat Nginx (docker compose)
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Bookmarks
+
+paths:
+  /posts/{post}/bookmark:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    post:
+      tags: [Bookmarks]
+      summary: Simpan postingan ke daftar bacaan
+      description: |
+        Aturan (urutan pemeriksaan):
+        1. Token wajib (401).
+        2. Postingan harus ada (404).
+        3. Jika sudah tersimpan oleh user ini: 200 (idempoten, tidak ada baris baru;
+           diperiksa lebih dulu daripada batas, jadi daftar penuh pun tetap 200).
+        4. Jika user sudah punya 5 bookmark: 422.
+        5. Selain itu: 201.
+      operationId: addBookmark
+      responses:
+        '201':
+          description: Bookmark berhasil dibuat (AC-1).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, bookmark]
+                properties:
+                  message:
+                    type: string
+                    example: Postingan disimpan ke daftar bacaan.
+                  bookmark:
+                    $ref: '#/components/schemas/Bookmark'
+        '200':
+          description: |
+            Postingan sudah ada di daftar bacaan user (AC-5). Permintaan diulang
+            tanpa efek: tidak ada baris baru dan slot tidak terpakai.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, bookmark]
+                properties:
+                  message:
+                    type: string
+                    example: Postingan sudah ada di daftar bacaan.
+                  bookmark:
+                    $ref: '#/components/schemas/Bookmark'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: Batas 5 bookmark per user terlampaui (AC-3). Tidak ada baris baru.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Daftar bacaan penuh. Maksimal 5 postingan.
+                errors:
+                  bookmark:
+                    - Daftar bacaan penuh. Maksimal 5 postingan.
+    delete:
+      tags: [Bookmarks]
+      summary: Hapus postingan dari daftar bacaan
+      description: |
+        Menghapus membebaskan satu slot dari batas 5 (AC-4). Operasi idempoten:
+        jika postingan ada tetapi tidak sedang di daftar user, hasilnya tetap 200
+        dan tidak ada yang berubah. Hanya postingan yang tidak ada yang 404.
+      operationId: removeBookmark
+      responses:
+        '200':
+          description: Postingan tidak lagi ada di daftar bacaan (baru dihapus, atau memang sudah tidak ada).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Postingan dihapus dari daftar bacaan.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /bookmarks:
+    get:
+      tags: [Bookmarks]
+      summary: Lihat daftar bacaan milik sendiri
+      description: Hanya bookmark milik pemanggil, terbaru lebih dulu (AC-6).
+      operationId: listBookmarks
+      responses:
+        '200':
+          description: Daftar bacaan (bisa kosong).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [bookmarks]
+                properties:
+                  bookmarks:
+                    type: array
+                    maxItems: 5
+                    items:
+                      $ref: '#/components/schemas/BookmarkWithPost'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token Laravel Sanctum dari /login atau /register.
+
+  parameters:
+    PostId:
+      name: post
+      in: path
+      required: true
+      description: ID postingan.
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+
+  responses:
+    Unauthenticated:
+      description: Token tidak ada atau tidak valid (AC-2).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Unauthenticated.
+    NotFound:
+      description: Postingan tidak ditemukan.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Not Found.
+
+  schemas:
+    Bookmark:
+      type: object
+      required: [id, post_id, created_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 12
+        post_id:
+          type: integer
+          format: int64
+          example: 3
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-12-25T08:30:00Z'
+
+    BookmarkWithPost:
+      allOf:
+        - $ref: '#/components/schemas/Bookmark'
+        - type: object
+          required: [post]
+          properties:
+            post:
+              $ref: '#/components/schemas/PostSummary'
+
+    PostSummary:
+      type: object
+      required: [id, title, slug]
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        slug:
+          type: string
+        cover_image_url:
+          type: string
+          nullable: true
+          example: /storage/posts/abc.jpg
+        published_at:
+          type: string
+          format: date
+
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    ValidationError:
+      type: object
+      required: [message, errors]
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string

@@ -28,4 +28,9 @@ api.interceptors.response.use(
   },
 )
 
+// Daftar Bacaan (bookmark). Kontrak lengkap ada di openapi.yaml.
+export const listBookmarks = () => api.get('/bookmarks')
+export const addBookmark = (postId) => api.post(`/posts/${postId}/bookmark`)
+export const removeBookmark = (postId) => api.delete(`/posts/${postId}/bookmark`)
+
 export default api
