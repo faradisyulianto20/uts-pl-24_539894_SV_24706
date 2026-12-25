@@ -5,6 +5,7 @@ import RegisterView from '../views/RegisterView.vue'
 import AuthCallbackView from '../views/AuthCallbackView.vue'
 import BlogView from '../views/BlogView.vue'
 import PostDetailView from '../views/PostDetailView.vue'
+import ReadingListView from '../views/ReadingListView.vue'
 import DashboardView from '../views/admin/DashboardView.vue'
 import ArticlesView from '../views/admin/ArticlesView.vue'
 import PostFormView from '../views/admin/PostFormView.vue'
@@ -23,6 +24,12 @@ const routes = [
     path: '/post/:id',
     name: 'post-detail',
     component: PostDetailView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/reading-list',
+    name: 'reading-list',
+    component: ReadingListView,
     meta: { requiresAuth: true },
   },
   {
