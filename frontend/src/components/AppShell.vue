@@ -45,6 +45,7 @@ async function handleLogout() {
           <ThemeToggle />
           <router-link v-if="!loggedIn" to="/login" class="btn btn-outline btn-sm">Login</router-link>
           <template v-else>
+            <router-link to="/reading-list" class="btn btn-outline btn-sm">Reading list</router-link>
             <router-link
               v-if="user?.role === 'admin'"
               to="/dashboard"
