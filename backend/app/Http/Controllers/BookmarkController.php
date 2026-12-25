@@ -17,6 +17,24 @@ class BookmarkController extends Controller
      */
     private const MAX_BOOKMARKS = 5;
 
+    /**
+     * Daftar bacaan milik pemanggil saja (AC-6), terbaru lebih dulu.
+     * Diambil lewat relasi $request->user()->bookmarks(), jadi bookmark user lain
+     * tidak pernah ikut terambil. Maksimal 5 baris, sehingga tanpa pagination.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $bookmarks = $request->user()->bookmarks()
+            ->with('post:id,title,slug,cover_image,published_at')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
+
+        return response()->json([
+            'bookmarks' => $bookmarks,
+        ]);
+    }
+
     public function store(Request $request, Post $post): JsonResponse
     {
         $userId = $request->user()->id;

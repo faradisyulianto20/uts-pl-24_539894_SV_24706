@@ -148,4 +148,83 @@ class BookmarkApiTest extends TestCase
         $this->postJson('/api/posts/999999/bookmark')->assertStatus(404);
         $this->deleteJson('/api/posts/999999/bookmark')->assertStatus(404);
     }
+
+    /**
+     * AC-1: simpan postingan yang ada menghasilkan 201 dan tepat satu baris
+     * (user_id, post_id) tersimpan.
+     */
+    public function test_saving_a_post_returns_201_and_persists_one_row(): void
+    {
+        $user = User::factory()->create();
+        $post = Post::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->postJson("/api/posts/{$post->id}/bookmark")
+            ->assertStatus(201)
+            ->assertJsonPath('bookmark.post_id', $post->id);
+
+        $this->assertDatabaseCount('bookmarks', 1);
+        $this->assertDatabaseHas('bookmarks', [
+            'user_id' => $user->id,
+            'post_id' => $post->id,
+        ]);
+    }
+
+    /**
+     * AC-2: tanpa token ketiga endpoint bookmark menghasilkan 401 dan tidak
+     * mengubah data.
+     */
+    public function test_all_bookmark_endpoints_require_authentication(): void
+    {
+        $post = Post::factory()->create();
+        $bookmark = Bookmark::factory()->create(['post_id' => $post->id]);
+
+        $this->postJson("/api/posts/{$post->id}/bookmark")->assertStatus(401);
+        $this->deleteJson("/api/posts/{$post->id}/bookmark")->assertStatus(401);
+        $this->getJson('/api/bookmarks')->assertStatus(401);
+
+        // Bookmark yang sudah ada tidak boleh terhapus oleh permintaan tanpa token.
+        $this->assertDatabaseHas('bookmarks', ['id' => $bookmark->id]);
+        $this->assertDatabaseCount('bookmarks', 1);
+    }
+
+    /**
+     * AC-6: daftar hanya berisi bookmark milik pemanggil, terbaru lebih dulu.
+     */
+    public function test_list_returns_only_own_bookmarks_newest_first(): void
+    {
+        $me = User::factory()->create();
+        $other = User::factory()->create();
+
+        $older = Post::factory()->create();
+        $newer = Post::factory()->create();
+        $othersPost = Post::factory()->create();
+
+        Bookmark::factory()->create([
+            'user_id' => $me->id,
+            'post_id' => $older->id,
+            'created_at' => now()->subMinutes(10),
+        ]);
+        Bookmark::factory()->create([
+            'user_id' => $me->id,
+            'post_id' => $newer->id,
+            'created_at' => now()->subMinutes(1),
+        ]);
+        Bookmark::factory()->create([
+            'user_id' => $other->id,
+            'post_id' => $othersPost->id,
+        ]);
+
+        Sanctum::actingAs($me);
+
+        $response = $this->getJson('/api/bookmarks')->assertStatus(200);
+
+        $response->assertJsonCount(2, 'bookmarks')
+            ->assertJsonPath('bookmarks.0.post_id', $newer->id)
+            ->assertJsonPath('bookmarks.1.post_id', $older->id)
+            ->assertJsonPath('bookmarks.0.post.title', $newer->title);
+
+        // Postingan milik daftar user lain tidak boleh bocor.
+        $this->assertNotContains($othersPost->id, collect($response->json('bookmarks'))->pluck('post_id')->all());
+    }
 }
