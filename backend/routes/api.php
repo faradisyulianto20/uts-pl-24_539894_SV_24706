@@ -29,6 +29,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/posts/{post}/comments', [CommentController::class, 'store']);
 
     Route::post('/posts/{post}/bookmark', [BookmarkController::class, 'store']);
+    Route::delete('/posts/{post}/bookmark', [BookmarkController::class, 'destroy']);
 
     Route::prefix('admin')->group(function () {
         Route::get('/comments', [CommentController::class, 'adminIndex']);

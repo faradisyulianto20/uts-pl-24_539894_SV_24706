@@ -21,10 +21,17 @@ class BookmarkController extends Controller
     {
         $userId = $request->user()->id;
 
-        $bookmark = DB::transaction(function () use ($userId, $post) {
+        [$bookmark, $created] = DB::transaction(function () use ($userId, $post) {
             // Kunci baris user. Dua request bersamaan dari user yang sama jadi
             // antre, sehingga keduanya tidak bisa sama-sama melihat "baru 4".
             $user = User::whereKey($userId)->lockForUpdate()->firstOrFail();
+
+            // Duplikat diperiksa SEBELUM batas (AC-5): mengulang permintaan yang
+            // sama aman dan tidak memakai slot, bahkan saat daftar sudah penuh.
+            $existing = $user->bookmarks()->where('post_id', $post->id)->first();
+            if ($existing) {
+                return [$existing, false];
+            }
 
             if ($user->bookmarks()->count() >= self::MAX_BOOKMARKS) {
                 throw ValidationException::withMessages([
@@ -32,12 +39,28 @@ class BookmarkController extends Controller
                 ]);
             }
 
-            return $user->bookmarks()->create(['post_id' => $post->id]);
+            return [$user->bookmarks()->create(['post_id' => $post->id]), true];
         });
 
         return response()->json([
-            'message' => 'Postingan disimpan ke daftar bacaan.',
+            'message' => $created
+                ? 'Postingan disimpan ke daftar bacaan.'
+                : 'Postingan sudah ada di daftar bacaan.',
             'bookmark' => $bookmark->only(['id', 'post_id', 'created_at']),
-        ], 201);
+        ], $created ? 201 : 200);
+    }
+
+    /**
+     * Idempoten (AC-4): bila postingan ada, hasilnya selalu 200 dan keadaan akhirnya
+     * sama (postingan tidak ada di daftar), walau bookmark-nya memang belum ada.
+     * Postingan yang tidak ada menghasilkan 404 lewat route model binding.
+     */
+    public function destroy(Request $request, Post $post): JsonResponse
+    {
+        $request->user()->bookmarks()->where('post_id', $post->id)->delete();
+
+        return response()->json([
+            'message' => 'Postingan dihapus dari daftar bacaan.',
+        ]);
     }
 }
