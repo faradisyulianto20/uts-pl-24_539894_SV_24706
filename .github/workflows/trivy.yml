@@ -1,0 +1,72 @@
+name: Trivy Security Scan
+
+on:
+  push:
+  schedule:
+    # Tiap Senin 09.00 WIB (02.00 UTC). Jadwal hanya aktif di branch default.
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Dikunci. Hindari tag `latest` (insiden supply chain Trivy, Maret 2026).
+  TRIVY_VERSION: v0.77.0
+
+jobs:
+  # ------------------------------------------------------------
+  # Kode sumber: dependensi, rahasia, dan konfigurasi Dockerfile
+  # ------------------------------------------------------------
+  repository:
+    name: Scan dependensi, rahasia, dan Dockerfile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Dependensi dan rahasia
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Konfigurasi Dockerfile
+        if: success() || failure()
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: config
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+
+  # ------------------------------------------------------------
+  # Image hasil build: paket OS dan library di dalamnya
+  # ------------------------------------------------------------
+  image:
+    name: Scan image ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build image
+        run: docker build --pull -t uts-${{ matrix.service }}:scan ./${{ matrix.service }}
+
+      - name: Scan image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: uts-${{ matrix.service }}:scan
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          trivyignores: .trivyignore
+          exit-code: '1'

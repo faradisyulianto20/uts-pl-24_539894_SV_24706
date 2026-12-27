@@ -1,0 +1,17 @@
+# Temuan yang diterima dengan sadar. Masing-masing punya tanggal kedaluwarsa,
+# sehingga akan muncul lagi dan harus ditinjau ulang.
+#
+# Paket nginx 1.30.6-r1 di image nginxinc/nginx-unprivileged:1.30.6-alpine.
+# Fitur yang rentan tidak diaktifkan di frontend/nginx.conf.
+
+# mail proxy
+CVE-2026-113425 exp:2027-03-31
+# HTTP/3
+CVE-2026-121810 exp:2027-03-31
+# HTTP/2
+CVE-2026-123007 exp:2027-03-31
+CVE-2026-123633 exp:2027-03-31
+# TLS
+CVE-2026-118899 exp:2027-03-31
+# directive resolver
+CVE-2026-123634 exp:2027-03-31
