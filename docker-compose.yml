@@ -36,6 +36,7 @@ services:
       APP_NAME: "Zaskia Literary Blog API"
       APP_ENV: ${APP_ENV}
       APP_KEY: ${APP_KEY}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
       APP_DEBUG: ${APP_DEBUG}
       APP_URL: http://localhost:8000
       LOG_CHANNEL: stderr
