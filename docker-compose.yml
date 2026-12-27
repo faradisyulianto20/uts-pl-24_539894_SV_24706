@@ -30,6 +30,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    image: uts-backend:1.0.0
     container_name: uts-backend
     restart: unless-stopped
     environment:
