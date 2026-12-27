@@ -6,6 +6,7 @@ use App\Models\Post;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -20,18 +21,23 @@ class DatabaseSeeder extends Seeder
             ['email' => 'admin@example.com'],
             [
                 'name' => 'Admin Zaskia',
-                'password' => 'password',
+                // Tidak ada password bawaan: diambil dari SEED_ADMIN_PASSWORD,
+                // atau dibuat acak bila variabel itu kosong.
+                'password' => config('app.seed_admin_password') ?: Str::random(32),
                 'role' => 'admin',
             ]
         );
 
-        User::firstOrCreate(
-            ['email' => 'test@example.com'],
-            [
-                'name' => 'Test User',
-                'password' => 'password',
-            ]
-        );
+        // Akun uji hanya untuk pengembangan, tidak pernah dibuat di produksi.
+        if (! app()->isProduction()) {
+            User::firstOrCreate(
+                ['email' => 'test@example.com'],
+                [
+                    'name' => 'Test User',
+                    'password' => Str::random(32),
+                ]
+            );
+        }
 
         if (Post::count() === 0) {
             Post::create([

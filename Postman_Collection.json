@@ -6,6 +6,11 @@
   },
   "variable": [
     {
+      "key": "admin_password",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "base_url",
       "value": "http://127.0.0.1:8000",
       "type": "string"
@@ -100,7 +105,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"password\"\n}",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"{{admin_password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
