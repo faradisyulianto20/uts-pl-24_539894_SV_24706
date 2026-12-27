@@ -5,3 +5,9 @@ dist
 .git
 .github
 npm-debug.log*
+# File pengujian
+tests
+**/__tests__
+**/*.spec.*
+**/*.test.*
+coverage

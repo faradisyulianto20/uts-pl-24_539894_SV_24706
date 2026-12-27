@@ -8,4 +8,14 @@ tests
 node_modules
 npm-debug.log
 *.log
+phpunit.xml
 .phpunit.result.cache
+.phpunit.cache
+# Data lokal tidak boleh ikut masuk image
+database/*.sqlite
+public/storage
+storage/app/public/*
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
