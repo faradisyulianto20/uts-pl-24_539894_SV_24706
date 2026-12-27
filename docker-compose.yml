@@ -86,12 +86,13 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_BASE: /api
+    image: uts-frontend:1.0.0
     container_name: uts-frontend
     restart: unless-stopped
     depends_on:
       - backend
     ports:
-      - "8080:80"
+      - "8080:8080"
     networks:
       - uts-network
     logging:
