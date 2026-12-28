@@ -42,6 +42,8 @@ const error = ref('')
 
 const editor = useEditor({
   extensions: [StarterKit, Link],
+  // CSS dasar editor ada di style.css; <style> suntikan TipTap diblokir CSP
+  injectCSS: false,
   content: '',
   onUpdate({ editor: e }) {
     content.value = e.isEmpty ? '' : e.getHTML()

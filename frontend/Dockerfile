@@ -33,6 +33,13 @@ FROM nginxinc/nginx-unprivileged:1.30.6-alpine AS runner
 USER root
 RUN apk upgrade --no-cache
 
+# Image unprivileged belum menerbitkan 1.30.9, yang menambal celah nginx 1.30.6
+# (temuan ZAP 20020). Modul bawaan tidak dipakai dan mengunci versi lama,
+# jadi dilepas sebelum paket nginx dinaikkan dari repo resmi nginx.org.
+RUN apk del --no-cache nginx-module-geoip nginx-module-image-filter \
+        nginx-module-njs nginx-module-xslt \
+    && apk add --no-cache -X https://nginx.org/packages/alpine/v3.24/main nginx=1.30.9-r1
+
 # Salin konfigurasi Nginx reverse proxy
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
